@@ -1,4 +1,6 @@
 // AI 오피스 현황 페이지. 보기 전용이며, 그림은 AI 오피스 화면에서 가져왔다.
+import { characterOf } from './characters.js?v=b2b48e11'
+
 const $ = id => document.getElementById(id)
 const SVG = 'http://www.w3.org/2000/svg'
 
@@ -79,8 +81,8 @@ const BUILT_IN_ROOMS = {
   dev: { label: [11.2, 5], seats: [[8.35, 2.6], [11.05, 2.6], [13.75, 2.6], [9.7, 4.2], [12.4, 4.2]] },
   check: { label: [14.9, 11.1], seats: [[12.0, 8.7], [14.6, 8.7], [12.2, 11.1], [14.4, 10.9]] },
   front: { label: [10.1, 10.9], seats: [[8.6, 8.2], [7.2, 9.0]] },
-  mkt: { label: [7.3, 16.1], seats: [[2.1, 14.5], [5.3, 14.5], [4.8, 15.6], [6.9, 14.9]] },
-  study: { label: [14.9, 16.1], seats: [[13.6, 14.5], [11.2, 14.4], [12.2, 15.9], [10.4, 15.9]] },
+  mkt: { label: [6.4, 16.5], seats: [[2.1, 14.5], [5.3, 14.5], [1.7, 16.4], [7.8, 14.1]] },
+  study: { label: [15.4, 16.6], seats: [[13.6, 14.5], [11.2, 14.4], [12.2, 15.9], [10.4, 15.9]] },
   lounge: { title: '휴게실', label: [5.3, 11.2], seats: [px(-282, 338), px(-160, 336), px(-346, 394), px(-222, 392), px(-98, 394)] },
 }
 const BOSS_SEAT = [8.6, 11.3]
@@ -101,7 +103,7 @@ function buildStage(departments) {
   const wings = extra.map((one, index) => {
     const x = index % 2 ? 8.7 : 0.4
     const y = BASE + Math.floor(index / 2) * WING + 0.1
-    ROOMS[one.id] = { title: one.name, label: [x + 6, y + 3.7], seats: [[x + 1.7, y + 2.1], [x + 4.7, y + 2.1], [x + 3.2, y + 3.6], [x + 6.2, y + 2.4]] }
+    ROOMS[one.id] = { title: one.name, label: [x + 6.7, y + 4.1], seats: [[x + 1.7, y + 2.1], [x + 4.7, y + 2.1], [x + 3.2, y + 3.6], [x + 6.2, y + 2.4]] }
     return [rug(x, y, index % 2 ? 6.9 : 7.7, 4.2, `x${index % 3}`), desk(x + 0.8, y + 0.4, `${one.id}-0`), desk(x + 3.8, y + 0.4, `${one.id}-1`), plant(x + 6.1, y + 0.2)]
   })
 
@@ -133,7 +135,7 @@ function buildStage(departments) {
   stage.style.aspectRatio = String(ratio)
   stage.style.setProperty('--ratio', ratio.toFixed(3))
   stage.replaceChildren(scene, ...Object.values(ROOMS).map(room => place(el('span', { class: 'room' }, room.title), room.label)),
-    place(makePerson({ id: 'boss', name: '대표', engine: 'boss' }), BOSS_SEAT))
+    place(makePerson({ id: 'boss', name: '대표', nick: BOSS_NICK }), BOSS_SEAT))
   // 좁은 화면에서는 가운데부터 보여 준다
   $('pan').scrollLeft = ($('pan').scrollWidth - $('pan').clientWidth) / 2
 }
@@ -146,46 +148,63 @@ function place(node, [x, y]) {
   return node
 }
 
-// AI마다 머리 모양이 다르다.
-const HATS = {
-  claude: () => [svg('path', { d: 'M40 22c-1-8 3-14 11-15 0 8-4 13-11 15z', class: 'shade' }), svg('path', { d: 'M40 22c0-6-3-10-9-11 0 6 3 10 9 11z', class: 'shade' })],
-  gpt: () => [svg('path', { d: 'M40 22V10', class: 'line' }), svg('circle', { cx: 40, cy: 8, r: 4.5, class: 'shade' })],
-  muse: () => [svg('path', { d: 'M20 26c0-10 10-15 22-14s20 6 19 11c-12-4-28-3-41 3z', class: 'shade' }), svg('path', { d: 'M42 12l2-6', class: 'line' })],
-  gemini: () => [svg('path', { d: 'M40 1c1.500 8 4 10.500 12 12-8 1.500-10.500 4-12 12-1.500-8-4-10.500-12-12 8-1.500 10.500-4 12-12z', class: 'shade' })],
-  pickle: () => [svg('path', { d: 'M37 22c-1-6 0-10 5-13l4 3c-4 2-4 5-3 10z', class: 'shade' }), svg('circle', { cx: 26, cy: 72, r: 2.6, class: 'shade' }), svg('circle', { cx: 55, cy: 68, r: 2.600, class: 'shade' }), svg('circle', { cx: 50, cy: 79, r: 2.2, class: 'shade' })],
-  cross: () => [svg('path', { d: 'M22 28c4-12 32-12 36 0z', class: 'shade' }), svg('path', { d: 'M16 29h48', class: 'line' })],
-  boss: () => [],
-}
-
+const BOSS_NICK = '미나리'
 const people = new Map()
-
-const looks = one => (one.engine in HATS ? one.engine : 'claude')
 const wearsGlasses = one => ['reviewer', 'security'].includes(one.id) || Boolean(one.gate)
 
+// 별명에 맞는 과일이나 채소를 그린다. 사무실의 직원과 채팅의 얼굴이 함께 쓴다.
+function drawCharacter(one) {
+  const { body, under = [], over = [] } = characterOf(one.nick)
+  const draw = parts => parts.map(([tag, props]) => svg(tag, props))
+  return [
+    ...draw(under),
+    svg('ellipse', { cx: 32, cy: 90, rx: 6, ry: 4, class: 'shade' }), svg('ellipse', { cx: 48, cy: 90, rx: 6, ry: 4, class: 'shade' }),
+    svg('path', { d: body, class: 'body' }),
+    ...draw(over),
+    svg('g', { class: 'open' }, svg('circle', { cx: 32, cy: 48, r: 3.4, class: 'ink' }), svg('circle', { cx: 48, cy: 48, r: 3.4, class: 'ink' })),
+    svg('path', { d: 'M28 48q4 4 8 0M44 48q4 4 8 0', class: 'line closed' }),
+    ...(wearsGlasses(one) ? [svg('path', { d: 'M24 48a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M40 48a8 8 0 1 0 16 0a8 8 0 1 0 -16 0', class: 'line' })] : []),
+    svg('path', { d: 'M36 57q4 4 8 0', class: 'line' }),
+  ]
+}
+
 function makePerson(one) {
-  const glasses = wearsGlasses(one)
   const art = svg('svg', { viewBox: '0 0 80 100', 'aria-hidden': 'true' },
-    svg('ellipse', { cx: 40, cy: 93, rx: 24, ry: 6, class: 'shadow' }),
-    svg('g', { class: 'bob' },
-      ...(HATS[one.engine] ?? HATS.claude)(),
-      svg('ellipse', { cx: 32, cy: 90, rx: 6, ry: 4, class: 'shade' }), svg('ellipse', { cx: 48, cy: 90, rx: 6, ry: 4, class: 'shade' }),
-      svg('path', { d: 'M17 58c0-24 8-38 23-38s23 14 23 38c0 20-7 31-23 31S17 78 17 58z', class: 'body' }),
-      svg('g', { class: 'open' }, svg('circle', { cx: 32, cy: 48, r: 3.4, class: 'ink' }), svg('circle', { cx: 48, cy: 48, r: 3.4, class: 'ink' })),
-      svg('path', { d: 'M28 48q4 4 8 0M44 48q4 4 8 0', class: 'line closed' }),
-      ...(glasses ? [svg('path', { d: 'M24 48a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M40 48a8 8 0 1 0 16 0a8 8 0 1 0 -16 0', class: 'line' })] : []),
-      ...(one.engine === 'boss' ? [svg('path', { d: 'M36 66h8l-2 5 4 13-6 5-6-5 4-13z', fill: '#d97757' })] : []),
-      svg('path', { d: 'M36 57q4 4 8 0', class: 'line' })))
+    svg('ellipse', { cx: 40, cy: 93, rx: 24, ry: 6, class: 'shadow' }), svg('g', { class: 'bob' }, ...drawCharacter(one)))
+  // 별명을 위에, 하는 일을 아래 줄 < > 안에 적는다
   const small = el('small')
-  const tag = el('span', { class: 'tag' }, one.name, ' ', small)
+  const tag = el('span', { class: 'tag' }, ...(one.nick ? [el('b', {}, one.nick), el('span', { class: 'role' }, `<${one.name}>`)] : [el('b', {}, one.name)]), small)
   const say = el('span', { class: 'say', hidden: '' })
   const photo = el('img', { class: 'photo', alt: '', hidden: '' })
-  const node = el('div', { class: `person c-${looks(one)}` }, art, photo, say, tag)
+  const node = el('div', { class: 'person' }, art, photo, say, tag)
+  node.style.setProperty('--c', characterOf(one.nick).color)
   people.set(one.id, { node, small, say, photo })
   return node
 }
 
-function drawPeople(employees, isOff) {
+// 상대 옆자리. 첫 손님은 오른쪽, 둘째는 왼쪽, 그다음은 앞쪽에 선다.
+const BESIDE = [[1.4, -0.4], [-0.4, 1.4], [1.3, 1.3], [2.4, 0.5]]
+function besideOf([x, y], order) {
+  const [dx, dy] = BESIDE[order % BESIDE.length]
+  const [left, right] = [[x + dx, y + dy], [x - 0.4, y + 1.4]]
+  return left[0] > W - 0.6 || left[1] < 0.8 ? right : left
+}
+
+// 옮길 때는 걷는 모습으로 움직인다.
+function walkTo(node, spot) {
+  const mark = spot.join()
+  if (node.dataset.spot && node.dataset.spot !== mark) {
+    node.classList.add('walking')
+    clearTimeout(node.walkTimer)
+    node.walkTimer = setTimeout(() => node.classList.remove('walking'), 1700)
+  }
+  node.dataset.spot = mark
+  place(node, spot)
+}
+
+function drawPeople(employees, isOff, trips = new Map()) {
   const live = new Set(['boss'])
+  const homes = new Map([['boss', BOSS_SEAT]])
   const taken = {}
   let rest = 0
   document.querySelectorAll('.screen').forEach(node => node.classList.remove('on'))
@@ -195,6 +214,7 @@ function drawPeople(employees, isOff) {
     if (isNew) $('stage').append(makePerson(one))
     const { node, small, say } = people.get(one.id)
     const isIdle = one.status === 'idle'
+    const isTalking = trips.has(one.id) || [...trips.values()].some(trip => trip.to === one.id)
     // 자리는 방마다 명단 순서대로 정해져 있다. 쉬는 자리도 직원마다 다르다.
     const room = ROOMS[one.room] ? one.room : 'dev'
     const index = (taken[room] = (taken[room] ?? -1) + 1)
@@ -202,14 +222,23 @@ function drawPeople(employees, isOff) {
     const goesToLounge = !isOff && isIdle && one.kind !== 'captain' && rest < ROOMS.lounge.seats.length
     const spot = goesToLounge ? seatOf('lounge', rest) : seatOf(room, index)
     if (one.kind !== 'captain') rest += 1
-    place(node, spot)
-    node.classList.toggle('idle', isIdle)
+    homes.set(one.id, spot)
+    if (!trips.has(one.id)) walkTo(node, spot)
+    node.classList.toggle('idle', isIdle && !isTalking)
     node.classList.toggle('working', one.status === 'working')
     node.classList.toggle('waiting', one.status === 'waiting')
     small.textContent = isOff ? '휴무중' : isIdle ? '' : '일하는 중'
-    say.hidden = isIdle || !one.activity
-    say.textContent = one.activity
+    const words = trips.get(one.id)?.words || one.activity
+    say.hidden = !words || (isIdle && !isTalking)
+    say.textContent = words
     if (!isIdle) document.querySelector(`.screen[data-seat="${room}-${index}"]`)?.classList.add('on')
+  }
+  // 모두의 자리가 정해진 뒤에, 말을 건 직원을 상대 옆에 세운다
+  const guests = {}
+  for (const [id, { to }] of trips) {
+    if (!people.has(id) || !homes.has(to)) continue
+    guests[to] = (guests[to] ?? -1) + 1
+    walkTo(people.get(id).node, besideOf(homes.get(to), guests[to]))
   }
   for (const [id, one] of people) {
     if (live.has(id)) continue
@@ -268,7 +297,7 @@ function draw({ at: beat, departments, employees }) {
   document.body.classList.toggle('off', isOff)
   $('state').textContent = isOff ? '모두 휴무중' : working ? `${working}명 일하는 중` : '출근해서 쉬는 중'
   $('beat').textContent = `${isOff ? '마지막 근무' : '최근 확인'} ${when.format(beat)}`
-  $('list').replaceChildren(...people.map(one => el('li', {}, `${one.name}: ${isOff ? '휴무중' : one.status === 'idle' ? '쉬는 중' : '일하는 중'}`)))
+  $('list').replaceChildren(...people.map(one => el('li', {}, `${one.nick ? `${one.nick} ` : ''}${one.name}: ${isOff ? '휴무중' : one.status === 'idle' ? '쉬는 중' : '일하는 중'}`)))
 }
 
 refresh()

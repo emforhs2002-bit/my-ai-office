@@ -145,6 +145,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .person .body { fill: var(--c); }
 .person .shade { fill: color-mix(in srgb, var(--c), #000 16%); }
 .person .ink { fill: #1e2a32; }
+.line-shade { fill: none; stroke: color-mix(in srgb, var(--c), #000 20%); stroke-width: 2; stroke-linecap: round; }
 .person .line { fill: none; stroke: #1e2a32; stroke-width: 2.2; stroke-linecap: round; }
 .person .shadow { fill: #000; opacity: .16; }
 .person .closed { display: none; }
@@ -152,9 +153,11 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .person.idle .closed { display: inline; }
 .person .tag {
   position: absolute; top: 97%; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  font-size: max(11px, 1.05cqw); line-height: 1.35; padding: 1px 6px; border-radius: 4px; background: var(--panel); color: var(--ink);
+  font-size: max(11px, 1.05cqw); line-height: 1.35; padding: 1px 6px; border-radius: 4px; background: var(--panel); color: var(--ink); text-align: center;
 }
-.person .tag small { font-size: inherit; color: var(--soft); }
+.person .tag b, .person .tag .role, .person .tag small { display: block; font-size: inherit; line-height: 1.25; }
+.person .tag b { font-weight: 650; }
+.person .tag .role, .person .tag small { color: var(--soft); font-size: .88em; }
 .person .tag small:empty { display: none; }
 .person .say {
   position: absolute; bottom: 101%; left: 50%; transform: translateX(-50%); white-space: nowrap; max-width: 21cqw; overflow: hidden; text-overflow: ellipsis;
@@ -168,9 +171,11 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 @media (prefers-reduced-motion: no-preference) {
   .person.working .bob { animation: bob .9s ease-in-out infinite alternate; }
   .person.waiting .bob { animation: ask 1.4s ease-in-out infinite; }
+  .person.walking .bob { animation: walk .36s ease-in-out infinite alternate; }
 }
 @media (prefers-reduced-motion: reduce) { .person { transition: none; } }
 @keyframes bob { to { transform: translateY(-3px); } }
+@keyframes walk { from { transform: rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
 @keyframes ask { 50% { transform: rotate(5deg); } }
 .bob { transform-origin: 40px 90px; }
 
