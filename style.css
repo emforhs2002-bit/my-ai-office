@@ -184,4 +184,7 @@ main { display: block; flex: 1; min-height: 0; }
 .off .stage > svg { filter: brightness(.62) saturate(.55); }
 .off .person svg { filter: brightness(.8) saturate(.6); }
 .off .room { color: #f3f6f7; }
+.off .person .tag { text-align: center; }
+.off .person .tag small { display: block; line-height: 1.2; }
+.off .person .tag small:empty { display: none; }
 @media (max-width: 720px) { .stage { min-width: 640px; } .top { padding: 12px 16px; } }

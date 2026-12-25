@@ -199,7 +199,7 @@ function drawPeople(employees, isOff) {
     const room = ROOMS[one.room] ? one.room : 'dev'
     const index = (taken[room] = (taken[room] ?? -1) + 1)
     // 휴게실이 다 차면 자기 자리에서 쉰다
-    const goesToLounge = isIdle && one.kind !== 'captain' && rest < ROOMS.lounge.seats.length
+    const goesToLounge = !isOff && isIdle && one.kind !== 'captain' && rest < ROOMS.lounge.seats.length
     const spot = goesToLounge ? seatOf('lounge', rest) : seatOf(room, index)
     if (one.kind !== 'captain') rest += 1
     place(node, spot)
